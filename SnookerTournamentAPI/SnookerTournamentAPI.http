@@ -1,0 +1,6 @@
+@SnookerTournamentAPI_HostAddress = http://localhost:5233
+
+GET {{SnookerTournamentAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
