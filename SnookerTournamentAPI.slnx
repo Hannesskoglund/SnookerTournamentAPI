@@ -1,3 +1,7 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/SnookerTournamentAPI.IntegrationTests/SnookerTournamentAPI.IntegrationTests.csproj" />
+    <Project Path="tests/SnookerTournamentAPI.UnitTests/SnookerTournamentAPI.UnitTests.csproj" />
+  </Folder>
   <Project Path="SnookerTournamentAPI/SnookerTournamentAPIHannes.csproj" />
 </Solution>
