@@ -38,6 +38,42 @@ namespace SnookerTournamentAPI.UnitTests.Services
         }
 
         [Fact]
+
+        public async Task RegisterPlayerAsync_WhenTournamentDoesNotExist_ReturnsTournamentNotFound()
+        {
+            var tournamentId = 999;
+            var playerId = 10;
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync((Tournament?)null);
+
+            var result = await _sut.RegisterPlayerAsync(tournamentId, playerId);
+            Assert.Equal(RegistrationResult.TournamentNotFound, result);
+
+            _tournamentRepositoryMock.Verify(
+                r => r.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+                Times.Never);
+        }
+
+
+        [Fact]
+
+        public async Task RegisterPlayerAsync_WhenPlayerDoesNotExist_ReturnsPlayerNotFound()
+        {
+            var tournamentId = 1;
+            var playerId = 999;
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
+
+            _playerRepositoryMock.Setup(r => r.GetByIdAsync(playerId)).ReturnsAsync((Player?)null);
+
+            var result = await _sut.RegisterPlayerAsync(tournamentId, playerId);
+            Assert.Equal(RegistrationResult.PlayerNotFound, result);
+            _tournamentRepositoryMock.Verify(
+                r => r.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+                Times.Never);
+        }
+
+
+
+        [Fact]
         public async Task RegisterPlayerAsync_WithValidPlayer_returnSuccessAndaddedPlayer()
         {
             var tournamentId = 1;
@@ -91,8 +127,8 @@ namespace SnookerTournamentAPI.UnitTests.Services
             var playerid = 10;
             _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
             _playerRepositoryMock.Setup(r => r.GetByIdAsync(playerid)).ReturnsAsync(_player);
-            
-            _tournamentRepositoryMock.Setup(r => r.IsPlayerRegisteredAsync(tournamentId,playerid)).ReturnsAsync(false);
+
+            _tournamentRepositoryMock.Setup(r => r.IsPlayerRegisteredAsync(tournamentId, playerid)).ReturnsAsync(false);
 
             _tournamentRepositoryMock.Setup(r => r.GetRegistrationCountAsync(tournamentId)).ReturnsAsync(numberOfPlayers);
 
@@ -105,6 +141,7 @@ namespace SnookerTournamentAPI.UnitTests.Services
                 Times.Never);
 
         }
+
 
 
         [Theory]
@@ -128,6 +165,38 @@ namespace SnookerTournamentAPI.UnitTests.Services
             _tournamentRepositoryMock.Verify(
                 r => r.AddRegistrationAsync(It.Is<TournamentRegistration>(tr => tr.TournamentId == tournamentId && tr.PlayerId == playerid)),
                 Times.Once);
+        }
+
+
+        [Fact]
+
+        public async Task GetPlayersAsync_WhenPlayersAreRegistered_ReturnsPlayers()
+        {
+            var tournamentId = 1;
+            var registeredPlayers = new List<Player>
+            {
+        new() { Id = 1, FirstName = "Ronnie", LastName = "O'Sullivan", Email = "ronnie@example.com" },
+        new() { Id = 2, FirstName = "Judd", LastName = "Trump", Email = "judd@example.com" }
+            };
+
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(tournamentId)).ReturnsAsync(registeredPlayers);
+
+            var result = await _sut.GetPlayersAsync(tournamentId);
+
+            Assert.Equal(registeredPlayers,result);
+
+            _tournamentRepositoryMock.Verify(r => r.GetPlayersAsync(tournamentId), Times.Once);
+        }
+
+        [Fact]
+
+        public async Task GetPlayersAsync_WhenNoPlayersAreRegistered_ReturnsEmptyList()
+        {
+            var tournamentId = 1;
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(tournamentId)).ReturnsAsync(new List<Player>());
+            var result = await _sut.GetPlayersAsync(tournamentId);
+            Assert.Empty(result);
+            _tournamentRepositoryMock.Verify(r => r.GetPlayersAsync(tournamentId), Times.Once);
         }
     }
 }
