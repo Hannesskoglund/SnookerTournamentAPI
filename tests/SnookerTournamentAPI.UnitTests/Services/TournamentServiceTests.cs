@@ -13,6 +13,8 @@ namespace SnookerTournamentAPI.UnitTests.Services
 {
     public class TournamentServiceTests
     {
+
+
         private readonly Mock<ITournamentRepository> _tournamentRepositoryMock = new();
         private readonly Mock<IPlayerRepository> _playerRepositoryMock = new();
 
@@ -35,6 +37,20 @@ namespace SnookerTournamentAPI.UnitTests.Services
         public TournamentServiceTests()
         {
             _sut = new TournamentService(_tournamentRepositoryMock.Object, _playerRepositoryMock.Object);
+        }
+
+
+        private static List<Player> CreateTestPlayers(int count)
+        {
+            return Enumerable.Range(1, count)
+                .Select(i => new Player
+                {
+                    Id = i,
+                    FirstName = $"Player{i}",
+                    LastName = $"Test{i}",
+                    Email = $"player{i}@example.com"
+                })
+                .ToList();
         }
 
         [Fact]
@@ -198,5 +214,86 @@ namespace SnookerTournamentAPI.UnitTests.Services
             Assert.Empty(result);
             _tournamentRepositoryMock.Verify(r => r.GetPlayersAsync(tournamentId), Times.Once);
         }
+
+        [Fact]
+        public async Task DrawMatchesAsync_WhenTournamentDoesNotExist_ReturnsTournamentNotFound()
+        {
+            var tournamentId = 999;
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync((Tournament?)null);
+            var result = await _sut.DrawMatchesAsync(tournamentId);
+
+            Assert.Equal(DrawStatus.TournamentNotFound, result.Status);
+            Assert.Empty(result.Matches);
+            _tournamentRepositoryMock.Verify(r => r.AddMatchesAsync(It.IsAny<List<Models.Match>>()), Times.Never);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(7)]
+        public async Task DrawMatchesAsync_WhenFewerThan8Players_ReturnsTooFewPlayers(int playercount)
+        {
+            var tournamentId = 1;
+            var players = CreateTestPlayers(playercount);
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(tournamentId)).ReturnsAsync(players);
+
+            var result = await _sut.DrawMatchesAsync(tournamentId);
+            Assert.Equal(DrawStatus.TooFewPlayers, result.Status);
+            Assert.Empty(result.Matches);
+            _tournamentRepositoryMock.Verify(r => r.AddMatchesAsync(It.IsAny<List<Models.Match>>()), Times.Never);
+        }
+
+        [Theory]
+        [InlineData(9)]
+        [InlineData(15)]
+        public async Task DrawMatchesAsync_WhenOddNumberOfPlayers_ReturnsOddNumberOfPlayers(int playercount)
+        {
+            var tournamentId = 1;
+            var players = CreateTestPlayers(playercount);
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(tournamentId)).ReturnsAsync(players);
+            var result = await _sut.DrawMatchesAsync(tournamentId);
+            Assert.Equal(DrawStatus.OddNumberOfPlayers, result.Status);
+            Assert.Empty(result.Matches);
+            _tournamentRepositoryMock.Verify(r => r.AddMatchesAsync(It.IsAny<List<Models.Match>>()), Times.Never);
+        }
+
+
+        [Theory]
+        [InlineData(8)]
+        [InlineData(10)]
+        [InlineData(16)]
+
+        public async Task DrawMatchesAsync_WithValidEvenPlayerCount_CreatesUniquePairsAndSavesMatches(int playercount)
+        {
+            var tournamentId = 1;
+            var players = CreateTestPlayers(playercount);
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(tournamentId)).ReturnsAsync(players);
+
+            var result = await _sut.DrawMatchesAsync(tournamentId);
+            
+            Assert.Equal(DrawStatus.Success, result.Status);
+            Assert.Equal(playercount / 2, result.Matches.Count);
+
+            var pairedPlayerIds = result.Matches
+         .SelectMany(m => new[] { m.Player1Id, m.Player2Id })
+         .ToList();
+
+            Assert.All(result.Matches, m =>
+            {
+                Assert.Equal(tournamentId, m.TournamentId);
+                Assert.NotEqual(m.Player1Id, m.Player2Id);
+            });
+
+            Assert.Equal(playercount, pairedPlayerIds.Count);
+            Assert.Equal(playercount, pairedPlayerIds.Distinct().Count());
+            Assert.Equal(players.Select(p => p.Id).OrderBy(id => id), pairedPlayerIds.OrderBy(id => id));
+
+            _tournamentRepositoryMock.Verify(
+                r => r.AddMatchesAsync(It.Is<List<Models.Match>>(m => m.Count == playercount / 2)),
+                Times.Once);
+        }
+
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SnookerTournamentAPI.Data;
@@ -82,11 +83,26 @@ namespace SnookerTournamentAPI.Controllers
         [HttpPost("{id}/draw")]
         public async Task<IActionResult> DrawMatches(int id)
         {
-            var matches =
+            var result =
                 await _tournamentService.DrawMatchesAsync(id);
 
             // här har vi ett serverfel tills DrawMatchesAsync implementerats.
-            return Ok(matches);
+            return result.Status switch
+            {
+                DrawStatus.Success =>
+                    Ok(result.Matches),
+
+                DrawStatus.TournamentNotFound =>
+                    NotFound("Turneringen finns inte."),
+
+                DrawStatus.TooFewPlayers =>
+                    BadRequest("Minst 8 spelare krävs för lottning."),
+
+                DrawStatus.OddNumberOfPlayers =>
+                    BadRequest("Antalet anmälda spelare måste vara jämnt."),
+
+                _ => StatusCode(500)
+            };
         }
     }
 }

@@ -8,6 +8,7 @@ namespace SnookerTournamentAPI.Services
     public class TournamentService : ITournamentService
     {
         private const int MaxPlayersPerTournament = 16;
+        private const int MinPlayersForDraw = 8;
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
 
@@ -81,29 +82,48 @@ namespace SnookerTournamentAPI.Services
             return await _tournamentRepository.GetPlayersAsync(tournamentId);
         }
 
-        public async Task<List<Match>> DrawMatchesAsync(int tournamentId)
+        public async Task<DrawResult> DrawMatchesAsync(int tournamentId)
         {
-            var players = await _tournamentRepository
-                .GetPlayersAsync(tournamentId);
+            var tournament = await _tournamentRepository.GetByIdAsync(tournamentId);
+            if (tournament is null)
+                return new DrawResult { Status = DrawStatus.TournamentNotFound };
 
-            // Skapa lottningen
-            // Vad händer om någon försöker lotta sju spelare?
+            var players = await _tournamentRepository.GetPlayersAsync(tournamentId);
+
+            if (players.Count < MinPlayersForDraw)
+                return new DrawResult { Status = DrawStatus.TooFewPlayers };
+
+            if (players.Count % 2 != 0)
+                return new DrawResult { Status = DrawStatus.OddNumberOfPlayers };
+
             var matches = CreateDraw(tournamentId, players);
 
             await _tournamentRepository.AddMatchesAsync(matches);
 
-            return matches;           
+            return new DrawResult
+            {
+                Status = DrawStatus.Success,
+                Matches = matches
+            };
         }
 
         private List<Match> CreateDraw(int tournamentId, List<Player> players)
         {
-            // TODO KRAV-07:
-            // Kontrollera minst 8 deltagare och jämnt antal.
-            // Slumpa och para ihop spelarna.
-            // Varje spelare får förekomma en gång.
-            // Hantera även försök till otillåten lottning.
+            var shuffled = players.ToArray();
+            Random.Shared.Shuffle(shuffled);
 
-            throw new NotImplementedException();
+            var matches = new List<Match>(shuffled.Length / 2);
+            for (int i = 0; i < shuffled.Length; i += 2)
+            {
+                matches.Add(new Match
+                {
+                    TournamentId = tournamentId,
+                    Player1Id = shuffled[i].Id,
+                    Player2Id = shuffled[i + 1].Id
+                });
+            }
+
+            return matches;
         }
     }
 }

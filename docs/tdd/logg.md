@@ -37,6 +37,18 @@
 
 
 
+## KRAV-07 – Lottning (POST /api/tournaments/{id}/draw)
+
+| Steg | Test | Resultat |
+|---|---|---|
+| RED | DrawMatchesAsync_WhenTournamentDoesNotExist_ReturnsTournamentNotFound` | Failed: System.NotImplementedException: The method or operation is not implemented. (från CreateDraw) |
+| RED | DrawMatchesAsync_WhenFewerThan8Players_ReturnsTooFewPlayers [0, 7] | Failed: System.NotImplementedException |
+| RED | DrawMatchesAsync_WhenOddNumberOfPlayers_ReturnsOddNumberOfPlayers [9, 15] | Failed: System.NotImplementedException |
+| RED | DrawMatchesAsync_WithValidEvenPlayerCount_CreatesUniquePairsAndSavesMatches [8, 10, 16] | Failed: System.NotImplementedException |
+| GREEN | Samma 6 testfall | Passed |
+| REFACTOR | Samma 6 testfall | Passed – extraherade MinPlayersForDraw = 8 |
+
+
 
 
 
