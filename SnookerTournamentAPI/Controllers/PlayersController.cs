@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SnookerTournamentAPI.Data;
 using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Services;
+using SnookerTournamentAPIHannes.Services;
 
 namespace SnookerTournamentAPI.Controllers
 {
@@ -39,9 +40,20 @@ namespace SnookerTournamentAPI.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Player player)
         {
-            var createdPlayer = await _playerService.CreateAsync(player);
-                        
-            return CreatedAtAction(nameof(GetById), new { id = createdPlayer.Id }, createdPlayer);
+           var result = await _playerService.CreateAsync(player);
+           
+            return result.Status switch
+            {
+                PlayerCreationStatus.Success when result.Player is not null =>
+            CreatedAtAction(nameof(GetById), new { id = result.Player.Id }, result.Player),
+
+                PlayerCreationStatus.EmailAlreadyExists =>
+                    Conflict(new { message = "A player with this email already exists." }),
+
+                PlayerCreationStatus.InvalidData => BadRequest(),
+                PlayerCreationStatus.Error => StatusCode(500),
+                _ => StatusCode(500)
+            };
         }
     }
 }

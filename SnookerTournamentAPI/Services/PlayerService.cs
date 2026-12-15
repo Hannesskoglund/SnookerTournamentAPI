@@ -1,7 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
-using SnookerTournamentAPI.Data;
-using SnookerTournamentAPI.Models;
+﻿using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
+using SnookerTournamentAPIHannes.Services;
 
 namespace SnookerTournamentAPI.Services
 {
@@ -24,15 +23,16 @@ namespace SnookerTournamentAPI.Services
             return await _repository.GetByIdAsync(id);
         }
 
-        public async Task<Player> CreateAsync(Player player)
+        public async Task<PlayerCreationResult> CreateAsync(Player player)
         {
-            // TODO KRAV-01:
-            // Förhindra registrering av samma e-postadress.
-            // Hantera även misslyckad registrering på lämpligt sätt.
 
+            player.Email = player.Email.Trim().ToLowerInvariant();
+            if (await _repository.EmailExistsAsync(player.Email))
+            {
+                return PlayerCreationResult.Fail(PlayerCreationStatus.EmailAlreadyExists);
+            }
             await _repository.AddAsync(player);
-
-            return player;
+            return PlayerCreationResult.Ok(player);
         }
     }
     
