@@ -8,8 +8,8 @@
 | RED | CreateAsync_WhenEmailIsUnique_ReturnsSuccessAndCreatesPlayer | Failed: Expected: EmailExistsAsync anropad 1 gång, Actual: 0 gånger (Moq.MockException). |
 | RED | CreateAsync_WhenEmailAlreadyExists_ReturnsEmailAlreadyExistsAndDoesNotCreate | Failed: Expected: EmailAlreadyExists, Actual: Success. AddAsync anropades trots förväntan Never. |
 | RED | CreateAsync_WhenEmailDiffersOnlyByCase_IsTreatedAsDuplicate | Failed: Expected: EmailAlreadyExists, Actual: Success. AddAsync anropades trots förväntan Never. |
-| GREEN | samma tre tester | Ej genomfört ännu: återställ EmailExistsAsync-kontrollen i PlayerService.CreateAsync så returneras EmailAlreadyExists och AddAsync hoppas över. |
-| REFACTOR | – | Ej genomfört ännu: normalisera e-post med Trim + ToLowerInvariant och städa oanvända usingar i PlayersController. |
+| GREEN | samma tre tester | Passed: Lade till en if-sats som kontrollerar EmailExistsAsync och returnerar EmailAlreadyExists utan att anropa AddAsync. |
+| REFACTOR | – | Passed: Normaliserade e-postadressen med Trim + ToLowerInvariant och behöll PlayerCreationResult.Ok()/Fail(). |
 
 ## KRAV-02 – Visa spelare
 
@@ -63,8 +63,8 @@
 | RED | DrawMatchesAsync_WhenFewerThan8Players_ReturnsTooFewPlayers [0, 7] | Failed: System.NotImplementedException |
 | RED | DrawMatchesAsync_WhenOddNumberOfPlayers_ReturnsOddNumberOfPlayers [9, 15] | Failed: System.NotImplementedException |
 | RED | DrawMatchesAsync_WithValidEvenPlayerCount_CreatesUniquePairsAndSavesMatches [8, 10, 16] | Failed: System.NotImplementedException |
-| GREEN | Samma 6 testfall | Passed |
-| REFACTOR | Samma 6 testfall | Passed – extraherade MinPlayersForDraw = 8 |
+| GREEN | Samma 8 testfall | Passed |
+| REFACTOR | Samma 8 testfall | Passed – extraherade MinPlayersForDraw = 8 |
 
 
 
