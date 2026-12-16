@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SnookerTournamentAPI;
 using SnookerTournamentAPI.Data;
+using SnookerTournamentAPI.Models;
 
 public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
@@ -45,5 +46,17 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         {
             _connection.Dispose();
         }
+    }
+
+    public async Task<Tournament> CreateTournamentAsync(string name = "Test Tournament")
+    {
+        using var scope = Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var tournament = new Tournament { Name = name };
+        context.Tournaments.Add(tournament);
+        await context.SaveChangesAsync();
+
+        return tournament;
     }
 }
