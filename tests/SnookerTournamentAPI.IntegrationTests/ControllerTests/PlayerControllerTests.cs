@@ -10,15 +10,15 @@ using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace SnookerTournamentAPI.IntegrationTests
+namespace SnookerTournamentAPI.IntegrationTests.ControllerTests
 {
-    public class PlayerApiIntegrationTests: IClassFixture<TestWebApplicationFactory>
+    public class PlayerControllerTests: IClassFixture<TestWebApplicationFactory>
     {
         private readonly HttpClient _client;
 
         private readonly TestWebApplicationFactory _factory;
 
-        public PlayerApiIntegrationTests(TestWebApplicationFactory factory)
+        public PlayerControllerTests(TestWebApplicationFactory factory)
         {
             _factory = factory;
             _factory.InitializeDatabase();

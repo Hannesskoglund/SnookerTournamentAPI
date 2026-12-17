@@ -7,13 +7,14 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace SnookerTournamentAPI.IntegrationTests
+namespace SnookerTournamentAPI.IntegrationTests.ControllerTests
 {
-    public class TournamentApiIntergrationTests : IClassFixture<TestWebApplicationFactory>
+    public class TournamentControllerTests : IClassFixture<TestWebApplicationFactory>
     {
         private readonly HttpClient _client;
         private readonly TestWebApplicationFactory _factory;
-        public TournamentApiIntergrationTests(TestWebApplicationFactory factory)
+
+        public TournamentControllerTests(TestWebApplicationFactory factory)
         {
             _factory = factory;
             _factory.InitializeDatabase();

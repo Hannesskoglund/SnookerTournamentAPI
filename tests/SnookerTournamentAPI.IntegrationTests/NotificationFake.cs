@@ -11,7 +11,6 @@ namespace SnookerTournamentAPI.IntegrationTests
     public class NotificationFake : INotificationService
     {
         public List<Player> Notifications { get; } = new();
-        public int Count => Notifications.Count;
         public Task SendRegistrationConfirmationAsync(Player player)
         {
             Notifications.Add(player);
