@@ -3,6 +3,7 @@ using Moq;
 using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
 using SnookerTournamentAPI.Services;
+using SnookerTournamentAPIHannes.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +18,8 @@ namespace SnookerTournamentAPI.UnitTests.Services
 
         private readonly Mock<ITournamentRepository> _tournamentRepositoryMock = new();
         private readonly Mock<IPlayerRepository> _playerRepositoryMock = new();
+
+        private readonly Mock<INotificationService> _notificationServiceMock = new();
 
         private readonly Tournament _tournament = new()
         {
@@ -36,7 +39,7 @@ namespace SnookerTournamentAPI.UnitTests.Services
 
         public TournamentServiceTests()
         {
-            _sut = new TournamentService(_tournamentRepositoryMock.Object, _playerRepositoryMock.Object);
+            _sut = new TournamentService(_tournamentRepositoryMock.Object, _playerRepositoryMock.Object, _notificationServiceMock.Object);
         }
 
 
@@ -294,6 +297,60 @@ namespace SnookerTournamentAPI.UnitTests.Services
                 r => r.AddMatchesAsync(It.Is<List<Models.Match>>(m => m.Count == playercount / 2)),
                 Times.Once);
         }
+        //VG
+        [Fact] 
+        public async Task RegisterPlayerAsync_WhenRegistrationSucceeds_SendsConfirmationOnce()
+        {
+            var tournamentId = 1;
+            var playerId = 10;
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
+            _playerRepositoryMock.Setup(r => r.GetByIdAsync(playerId)).ReturnsAsync(_player);
+            _tournamentRepositoryMock.Setup(r => r.IsPlayerRegisteredAsync(tournamentId, playerId)).ReturnsAsync(false);
+            var result = await _sut.RegisterPlayerAsync(tournamentId, playerId);
+            Assert.Equal(RegistrationResult.Success, result);
+            _notificationServiceMock.Verify(
+                n => n.SendRegistrationConfirmationAsync(It.Is<Player>(p => p.Id == playerId)),
+                Times.Once);
+        }
+
+        [Theory]
+        [InlineData(RegistrationResult.PlayerNotFound)]
+        [InlineData(RegistrationResult.TournamentNotFound)]
+        [InlineData(RegistrationResult.AlreadyRegistered)]
+        [InlineData(RegistrationResult.TournamentFull)]
+
+        public async Task RegisterPlayerAsync_WhenRegistrationFails_DoesNotSendConfirmation(RegistrationResult expectedResult)
+        {
+            var tournamentId = 1;
+            var playerId = 10;
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync(_tournament);
+            _playerRepositoryMock.Setup(r => r.GetByIdAsync(playerId)).ReturnsAsync(_player);
+            _tournamentRepositoryMock.Setup(r => r.IsPlayerRegisteredAsync(tournamentId, playerId)).ReturnsAsync(false);
+            _tournamentRepositoryMock.Setup(r => r.GetRegistrationCountAsync(tournamentId)).ReturnsAsync(0);
+
+           switch (expectedResult)
+            {
+                case RegistrationResult.PlayerNotFound:
+                    _playerRepositoryMock.Setup(r => r.GetByIdAsync(playerId)).ReturnsAsync((Player?)null);
+                    break;
+                case RegistrationResult.TournamentNotFound:
+                    _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(tournamentId)).ReturnsAsync((Tournament?)null);
+                    break;
+                case RegistrationResult.AlreadyRegistered:
+                    _tournamentRepositoryMock.Setup(r => r.IsPlayerRegisteredAsync(tournamentId, playerId)).ReturnsAsync(true);
+                    break;
+                case RegistrationResult.TournamentFull:
+                    _tournamentRepositoryMock.Setup(r => r.GetRegistrationCountAsync(tournamentId)).ReturnsAsync(16);
+                    break;
+            }
+            var result = await _sut.RegisterPlayerAsync(tournamentId, playerId);
+            Assert.Equal(expectedResult, result); 
+            _notificationServiceMock.Verify(
+                n => n.SendRegistrationConfirmationAsync(It.IsAny<Player>()),
+                Times.Never);
+        }
+
+
 
     }
 }

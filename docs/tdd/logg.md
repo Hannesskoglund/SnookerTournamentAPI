@@ -140,5 +140,13 @@
 
 
 
+## KRAV-VG01 – Notifiering vid lyckad anmälan (enhetstester)
 
+| Steg | Test | Resultat |
+|---|---|---|
+| RED | RegisterPlayerAsync_WhenRegistrationSucceeds_SendsConfirmationOnce | Failed: Expected: SendRegistrationConfirmationAsync anropad 1 gång, Actual: 0 gånger. TournamentService anropade inte notifieringstjänsten vid lyckad registrering. |
+| GREEN | samma test | Passed: Lade till anrop till _notificationService.SendRegistrationConfirmationAsync(player) efter att registreringen sparats vid Success. |
+| RED | – | Ej genomfört. Testet blev grönt direkt eftersom ingen notifiering anropades i något av felutfallen. |
+| GREEN | RegisterPlayerAsync_WhenRegistrationFails_DoesNotSendConfirmation [PlayerNotFound, TournamentNotFound, AlreadyRegistered, TournamentFull] | Passed: Verifierade att notifieringen aldrig skickas (Times.Never) när registreringen misslyckas. |
+| REFACTOR | samma tester | Passed: Lade till Mock<INotificationService> i TournamentServiceTests, uppdaterade konstruktorn för TournamentService med INotificationService och registrerade INotificationService/NotificationService i DI. |
 

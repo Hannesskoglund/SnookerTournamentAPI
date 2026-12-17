@@ -2,6 +2,7 @@
 using SnookerTournamentAPI.Data;
 using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
+using SnookerTournamentAPIHannes.Services;
 
 namespace SnookerTournamentAPI.Services
 {
@@ -12,11 +13,14 @@ namespace SnookerTournamentAPI.Services
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
 
+        private readonly INotificationService _notificationService;
+
         public TournamentService(ITournamentRepository tournamentRepository,
-        IPlayerRepository playerRepository)
+        IPlayerRepository playerRepository, INotificationService notificationService)
         {
             _tournamentRepository = tournamentRepository;
             _playerRepository = playerRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<List<Tournament>> GetAllAsync()
@@ -67,6 +71,8 @@ namespace SnookerTournamentAPI.Services
             };
 
             await _tournamentRepository.AddRegistrationAsync(registration);
+
+            await _notificationService.SendRegistrationConfirmationAsync(player);
 
             return RegistrationResult.Success;
         }

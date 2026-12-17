@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SnookerTournamentAPI.Data;
 using SnookerTournamentAPI.Repositories;
 using SnookerTournamentAPI.Services;
+using SnookerTournamentAPIHannes.Services;
 
 namespace SnookerTournamentAPI
 {
@@ -25,6 +26,7 @@ namespace SnookerTournamentAPI
             // Services
             builder.Services.AddScoped<IPlayerService, PlayerService>();
             builder.Services.AddScoped<ITournamentService, TournamentService>();
+            builder.Services.AddScoped<INotificationService, NotificationService>();
 
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();

@@ -6,11 +6,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SnookerTournamentAPI;
 using SnookerTournamentAPI.Data;
+using SnookerTournamentAPI.IntegrationTests;
 using SnookerTournamentAPI.Models;
+using SnookerTournamentAPI.Services;
 
 public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+
+    public NotificationFake _notificationFake = new();
 
     public TestWebApplicationFactory()
     {
@@ -25,6 +29,8 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<ApplicationDbContext>();
+            services.RemoveAll<INotificationService>();
+            services.AddSingleton<INotificationService>(_notificationFake);
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlite(_connection));
