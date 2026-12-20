@@ -86,7 +86,7 @@ namespace SnookerTournamentAPI.Controllers
             var result =
                 await _tournamentService.DrawMatchesAsync(id);
 
-            // här har vi ett serverfel tills DrawMatchesAsync implementerats.
+        
             return result.Status switch
             {
                 DrawStatus.Success =>
