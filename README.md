@@ -128,6 +128,7 @@ Inlämningen kompletteras med följande dokument i `docs/`:
 - `TestPlanHannes.pdf` – testplan (på engelska)
 - `FelRapport Hannes.pdf` – felrapport med den kända avvikelsen
 - `Acceptans bedömning.pdf` – acceptansbedömning per krav, sammanlagd bedömning och kort VG-testanalys
+- `TestAnalys Hannes.pdf` – testanalys för KRAV-01–07 och VG01, inkl. mock/fake för notifiering
 
 ## Viktigt
 
