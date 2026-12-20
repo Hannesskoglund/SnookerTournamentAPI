@@ -2,7 +2,7 @@
 
 Startprojekt för den individuella examinationen i **Testdriven utveckling (TDD)** – Systemutvecklare .NET, Systementor AB.
 
-Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturneringar och tävlingsanmälningar. En del funktionalitet är redan implementerad. Andra affärsregler är avsiktligt ofärdiga och ska utvecklas och testas utifrån den separata inlämningsuppgiften.
+Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturneringar och tävlingsanmälningar. Den individuella examinationen är genomförd: **KRAV-01–07 och VG01** är implementerade och verifierade med enhets- och integrationstester.
 
 ## Tekniker
 
@@ -12,6 +12,8 @@ Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturn
 - Dependency Injection (DI)
 - Controllers, services och repositories
 - Swagger för manuell API-testning
+- xUnit, Moq och WebApplicationFactory för automatiserade tester
+- SQLite InMemory för isolerade integrationstester
 
 ## Förutsättningar
 
@@ -43,6 +45,16 @@ Vid uppstart använder `DataInitializer` Entity Framework Cores `MigrateAsync()`
 
 **Obs:** SQL Server måste vara installerad, igång och tillgänglig. Om din instans inte heter `localhost` behöver anslutningssträngen anpassas.
 
+### Körning från terminalen
+
+Från repositoryts rot kan API:t även startas med:
+
+```bash
+dotnet run --project SnookerTournamentAPI/SnookerTournamentAPIHannes.csproj
+```
+
+Swagger finns därefter normalt på **http://localhost:5233/swagger** med `http`-profilen.
+
 ## Grunddata
 
 Vid första uppstart skapas bland annat turneringen **Karlstad Snooker Open** och nio spelare, exempelvis Ronnie O'Sullivan, Judd Trump och Mark Selby. Spelarna är inte automatiskt anmälda till turneringen.
@@ -60,31 +72,65 @@ Grunddata är till för manuell kontroll i Swagger. Automatiserade tester ska sk
 | GET | `/api/tournaments/{id}` | Hämta turnering med ID |
 | POST | `/api/tournaments/{id}/registrations` | Anmäl en spelare till turneringen |
 | GET | `/api/tournaments/{id}/players` | Hämta turneringens deltagare |
-| POST | `/api/tournaments/{id}/draw` | Lotta deltagare till matcher (**inte implementerad än**) |
+| POST | `/api/tournaments/{id}/draw` | Lotta deltagare till matcher |
 
 Vid anmälan tar `POST /api/tournaments/{id}/registrations` emot ett **heltal** (`playerId`) som JSON i request body, till exempel `1` – inte ett objekt som `{ "playerId": 1 }`.
 
-## Vad återstår i examinationsuppgiften?
+## Status för examinationsuppgiften
 
 Följ den separata **inlämningsuppgiften** för fullständig kravspecifikation, G/VG-kriterier och dokumentation.
 
-Startprojektet innehåller medvetet ofärdiga funktioner:
+Följande funktioner är implementerade och verifierade:
 
-- **KRAV-01:** Förhindra registrering av spelare med samma e-postadress.
-- **KRAV-04:** Förhindra att en spelare anmäls två gånger till samma turnering.
-- **KRAV-05:** Begränsa antalet deltagare till 16 per turnering.
-- **KRAV-07:** Implementera lottning och hantering av otillåtna lottningar.
+- **KRAV-01:** Registrera spelare med unik e-postadress. E-post normaliseras med `Trim()` och `ToLowerInvariant()`; dubblett ger `409 Conflict`.
+- **KRAV-02:** Visa spelare via lista och ID. Saknat ID ger `404 Not Found`.
+- **KRAV-03:** Anmäl en befintlig spelare till en befintlig turnering.
+- **KRAV-04:** Förhindra att samma spelare anmäls två gånger till samma turnering (`409 Conflict`).
+- **KRAV-05:** Begränsa antalet deltagare till 16 per turnering. Den 17:e anmälan avvisas med `409 Conflict`.
+- **KRAV-06:** Visa turneringens registrerade deltagare.
+- **KRAV-07:** Lotta matcher. Turnering måste finnas, ha minst 8 spelare och ett jämnt antal; ogiltiga fall ger `400 Bad Request` eller `404 Not Found`.
+- **VG01:** Skicka notifiering vid lyckad registrering, men inte vid misslyckad registrering. Testas med mock och fake.
 
-Studenterna ska även verifiera befintlig funktionalitet, skriva enhetstester och integrationstester samt dokumentera testresultat enligt inlämningsuppgiften.
+Studenten har även verifierat funktionaliteten med enhetstester och integrationstester samt dokumenterat testresultat enligt inlämningsuppgiften.
 
 ## Testning
 
 Enhetstester kan isolera serviceberoenden genom att mocka repositoryinterfaces, exempelvis med **Moq**.
 
-Integrationstester ska testa API:t genom HTTP-anrop och använda en **separat, isolerad testdatabas**. De får inte använda eller ändra `SnookerMatchDb`. En möjlig lösning är `WebApplicationFactory` med SQLite InMemory eller en separat SQL Server-testdatabas. Startprojektets automatiska databasinitiering behöver hanteras korrekt i testmiljön.
+Integrationstester ska testa API:t genom HTTP-anrop och använda en **separat, isolerad testdatabas**. De får inte använda eller ändra `SnookerMatchDb`. I detta projekt används `WebApplicationFactory` med **SQLite InMemory** och `HttpClient`. Startprojektets automatiska databasinitiering hanteras i testmiljön: när miljön är `Testing` hoppas `DataInitializer.InitializeAsync` över.
 
-Eventuella testprojekt skapas som en del av examinationen. Följ uppgiftens instruktioner och bedömningskriterier.
+Testerna finns i två projekt:
+
+| Projekt | Innehåll |
+|---|---|
+| `tests/SnookerTournamentAPI.UnitTests` | Enhetstester av `PlayerService` och `TournamentService` med Moq |
+| `tests/SnookerTournamentAPI.IntegrationTests` | HTTP-tester mot API:t med `WebApplicationFactory`, SQLite InMemory och `NotificationFake` för notifieringar |
+
+Kör alla tester från repositoryts rot:
+
+```bash
+dotnet test SnookerTournamentAPI.slnx
+```
+
+Kör ett enskilt testprojekt:
+
+```bash
+dotnet test tests/SnookerTournamentAPI.UnitTests/SnookerTournamentAPI.UnitTests.csproj
+dotnet test tests/SnookerTournamentAPI.IntegrationTests/SnookerTournamentAPI.IntegrationTests.csproj
+```
+
+Varje integrationstest skapar egen testdata med unika värden, bland annat GUID och unika e-postadresser. Testerna kan därför köras upprepade gånger utan att påverka varandra eller produktionsdatabasen.
+
+## Dokumentation
+
+Inlämningen kompletteras med följande dokument i `docs/`:
+
+- `TestPlanHannes.pdf` – testplan (på engelska)
+- `FelRapport Hannes.pdf` – felrapport med den kända avvikelsen
+- `Acceptans bedömning.pdf` – acceptansbedömning per krav, sammanlagd bedömning och kort VG-testanalys
 
 ## Viktigt
 
-Detta är ett **startprojekt**, inte en färdig lösning. Vissa endpoints kan returnera fel eller tillåta beteenden som strider mot kravspecifikationen. Det är avsiktligt och ska åtgärdas genom testdriven utveckling.
+Detta är ett **startprojekt** som nu är kompletterat enligt inlämningsuppgiften.
+
+En känd avvikelse är dokumenterad i felrapporten: `POST /api/players` accepterar i dagsläget tomma strängar i `FirstName`, `LastName` och/eller `Email`. Avvikelsen är icke-blockerande för kravens huvudfunktionalitet, men bör åtgärdas genom indatavalidering.
